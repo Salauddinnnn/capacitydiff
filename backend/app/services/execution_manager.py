@@ -1,6 +1,9 @@
 import logging
-from threading import Lock
 
+from sqlalchemy import create_engine, text
+from sqlalchemy.pool import NullPool
+
+from backend.app.db.session import engine
 from backend.app.services.analysis_orchestrator import (
     execute_analysis,
 )
@@ -8,21 +11,53 @@ from backend.app.services.analysis_orchestrator import (
 
 logger = logging.getLogger(__name__)
 
-execution_lock = Lock()
+EXECUTION_LOCK_ID = 20261204
+
+lock_engine = create_engine(
+    engine.url,
+    poolclass=NullPool,
+    isolation_level="AUTOCOMMIT",
+)
 
 
-def reserve_execution() -> bool:
+def reserve_execution():
+    connection = lock_engine.connect()
 
-    return execution_lock.acquire(blocking=False)
+    try:
+        acquired = connection.execute(
+            text("SELECT pg_try_advisory_lock(:lock_id)"),
+            {"lock_id": EXECUTION_LOCK_ID},
+        ).scalar()
+
+        if not acquired:
+            connection.close()
+            return None
+
+        return connection
+
+    except Exception:
+        connection.close()
+        raise
 
 
-def release_execution():
+def release_execution(connection):
+    try:
+        released = connection.execute(
+            text("SELECT pg_advisory_unlock(:lock_id)"),
+            {"lock_id": EXECUTION_LOCK_ID},
+        ).scalar()
 
-    execution_lock.release()
+        if not released:
+            logger.warning("Execution lock was not held")
+
+    except Exception:
+        logger.exception("Failed to release execution lock")
+
+    finally:
+        connection.close()
 
 
-def run_analysis_in_background(job_id: int):
-
+def run_analysis_in_background(job_id: int, connection):
     try:
         execute_analysis(job_id)
 
@@ -33,4 +68,4 @@ def run_analysis_in_background(job_id: int):
         )
 
     finally:
-        release_execution()
+        release_execution(connection)

@@ -19,6 +19,7 @@ from backend.app.services.analysis_job_service import (
 )
 from backend.app.services.execution_manager import (
     reserve_execution,
+    release_execution,
     run_analysis_in_background,
 )
 
@@ -97,16 +98,23 @@ def start_analysis(
             detail="Only pending jobs can be started",
         )
 
-    if not reserve_execution():
+    lock_connection = reserve_execution()
+
+    if lock_connection is None:
         raise HTTPException(
             status_code=409,
             detail="Another analysis is already running",
         )
 
-    background_tasks.add_task(
-        run_analysis_in_background,
-        job_id,
-    )
+    try:
+        background_tasks.add_task(
+            run_analysis_in_background,
+            job_id,
+            lock_connection,
+        )
+    except Exception:
+        release_execution(lock_connection)
+        raise
 
     return {
         "job_id": job_id,
