@@ -16,7 +16,18 @@ class RepositoryAnalysisError(RuntimeError):
 
 class RepositoryOrchestrator:
 
-    def __init__(self, config: BenchmarkConfig):
+    def __init__(
+        self,
+        config: BenchmarkConfig,
+        *,
+        local_repository_path: str | None = None,
+        baseline_ref: str | None = None,
+        candidate_ref: str | None = None,
+    ):
+        self.local_repository_path = local_repository_path
+        self.baseline_ref = baseline_ref
+        self.candidate_ref = candidate_ref
+
 
         self.config = config
 
@@ -36,11 +47,31 @@ class RepositoryOrchestrator:
 
         print("\nPreparing repository comparison...")
 
-        self.repository = prepare_comparison(
-            repository_url=self.config.repository_url,
-            baseline_branch=self.config.baseline_branch,
-            candidate_branch=self.config.candidate_branch,
-        )
+        if self.local_repository_path is not None:
+
+            from engine.repository.local_source import (
+                prepare_local_comparison,
+            )
+
+            self.repository = prepare_local_comparison(
+                repository_path=self.local_repository_path,
+                baseline_ref=(
+                    self.baseline_ref
+                    or self.config.baseline_branch
+                ),
+                candidate_ref=(
+                    self.candidate_ref
+                    or self.config.candidate_branch
+                ),
+            )
+
+        else:
+
+            self.repository = prepare_comparison(
+                repository_url=self.config.repository_url,
+                baseline_branch=self.config.baseline_branch,
+                candidate_branch=self.config.candidate_branch,
+            )
 
         return self.repository
 

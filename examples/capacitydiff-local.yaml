@@ -1,0 +1,35 @@
+version: 1
+
+repository:
+  source: local
+  path: ~/capacitydiff-test-app
+  baseline_ref: main
+  candidate_ref: candidate
+
+application:
+  dockerfile: Dockerfile
+  port: 8000
+  health_endpoint: /health
+
+benchmark:
+  endpoint: /calculate
+  http_method: GET
+  expected_status_code: 200
+  virtual_users: 20
+  duration_seconds: 10
+  warmup_seconds: 5
+  repetitions: 3
+  startup_timeout_seconds: 60
+
+resources:
+  cpu_limit: 1.0
+  memory_limit_mb: 256
+
+thresholds:
+  p95_latency_ms: 200
+  failure_rate_percent: 1.0
+
+infrastructure:
+  expected_rps: 1000
+  hourly_replica_cost: 0.05
+  utilization: 0.70

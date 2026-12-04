@@ -1,0 +1,52 @@
+name: CapacityDiff CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  automated-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install -r cli/requirements.txt
+          python -m pip install pytest
+
+      - name: Run automated tests
+        run: |
+          python -m pytest tests/repository/ tests/cli/ -q
+
+      - name: Validate remote configuration
+        run: |
+          python -m cli.main validate \
+            --config examples/capacitydiff.yaml
+
+      - name: Validate local configuration
+        run: |
+          python -m cli.main validate \
+            --config examples/capacitydiff-local.yaml
+
+      - name: Build load testing image
+        run: |
+          docker build \
+            -t capacitydiff-loadtest:0.1 \
+            engine/loadtest

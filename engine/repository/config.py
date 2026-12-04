@@ -1,7 +1,7 @@
 from pathlib import PurePosixPath
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator, ConfigDict
+from pydantic import BaseModel, Field, field_validator, ConfigDict, model_validator
 
 from engine.repository.validator import validate_repository_url
 
@@ -10,7 +10,26 @@ class BenchmarkConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    repository_url: str
+    source: Literal["remote", "local"] = "remote"
+
+    repository_url: str | None = None
+    local_repository_path: str | None = None
+
+    @model_validator(mode="after")
+    def validate_source(self):
+        if self.source == "remote":
+            if not self.repository_url:
+                raise ValueError("Remote source requires repository URL")
+            if self.local_repository_path is not None:
+                raise ValueError("Remote source cannot specify local path")
+        else:
+            if not self.local_repository_path or not self.local_repository_path.strip():
+                raise ValueError("Local source requires repository path")
+            if self.repository_url is not None:
+                raise ValueError("Local source cannot specify repository URL")
+
+        return self
+
 
     baseline_branch: str = Field(min_length=1, max_length=255)
     candidate_branch: str = Field(min_length=1, max_length=255)
@@ -68,8 +87,8 @@ class BenchmarkConfig(BaseModel):
 
     @field_validator("repository_url")
     @classmethod
-    def validate_url(cls, value: str) -> str:
-        return validate_repository_url(value)
+    def validate_url(cls, value: str | None) -> str | None:
+        return validate_repository_url(value) if value is not None else None
 
     @field_validator("dockerfile")
     @classmethod
