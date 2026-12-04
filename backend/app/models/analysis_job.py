@@ -5,7 +5,23 @@ from sqlalchemy.orm import Mapped, mapped_column
 from backend.app.db.base import Base
 
 
+from sqlalchemy import Column, String
+from sqlalchemy.dialects.postgresql import JSONB
+
 class AnalysisJob(Base):
+
+    analysis_type = Column(
+        String(20),
+        nullable=False,
+        default="demo",
+        server_default="demo",
+    )
+
+    repository_config = Column(
+        JSONB,
+        nullable=True,
+    )
+
 
     __tablename__ = "analysis_jobs"
 

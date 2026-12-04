@@ -16,9 +16,10 @@ def detect_capacity(
     max_users=200,
     resolution=5,
     duration="30s",
+    **benchmark_options,
 ):
 
-    if not 0 < start_users <= max_users:
+    if not 0 < start_users <= max_users <= 400:
         raise ValueError("Invalid user limits")
 
     if resolution <= 0:
@@ -39,6 +40,7 @@ def detect_capacity(
             target=target,
             users=user_count,
             duration=duration,
+            **benchmark_options,
         )
 
         history.append(result)
@@ -102,7 +104,7 @@ def detect_capacity(
         "first_failing_boundary": upper,
 
         "observed_capacity_rps": (
-            best_result["throughput_rps"]
+            best_result.get("successful_throughput_rps", best_result["throughput_rps"])
             if best_result else None
         ),
 

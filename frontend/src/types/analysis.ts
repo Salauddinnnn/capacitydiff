@@ -1,3 +1,26 @@
+export type AnalysisType = "demo" | "repository";
+
+export interface RepositoryConfig {
+  repository_url: string;
+  baseline_branch: string;
+  candidate_branch: string;
+  dockerfile: string;
+  application_port: number;
+  health_endpoint: string;
+  benchmark_endpoint: string;
+  http_method: "GET";
+  expected_status_code: number;
+  cpu_limit: number;
+  memory_limit_mb: number;
+  virtual_users: number;
+  duration_seconds: number;
+  warmup_seconds: number;
+  repetitions: number;
+  p95_threshold_ms: number;
+  failure_rate_threshold: number;
+  startup_timeout_seconds: number;
+}
+
 export type JobStatus =
   | "pending"
   | "running"
@@ -10,12 +33,18 @@ export type Verdict =
   | "INCONCLUSIVE";
 
 export interface AnalysisJobCreate {
+  analysis_type?: AnalysisType;
+  repository_config?: RepositoryConfig | null;
+
   name: string;
   expected_rps: number;
   hourly_replica_cost: number;
 }
 
 export interface AnalysisJob {
+  analysis_type: AnalysisType;
+  repository_config: RepositoryConfig | null;
+
   id: number;
   name: string;
   status: JobStatus;

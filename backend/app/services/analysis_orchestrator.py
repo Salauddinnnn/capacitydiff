@@ -18,6 +18,10 @@ from engine.analyzer.regression import generate_regression_report
 from engine.analyzer.report import generate_impact_report
 
 
+from engine.repository.config import BenchmarkConfig
+from engine.repository.orchestrator import RepositoryOrchestrator
+
+
 def execute_analysis(job_id: int):
 
     with SessionLocal() as db:
@@ -48,60 +52,107 @@ def execute_analysis(job_id: int):
             expected_rps = job.expected_rps
             hourly_cost = job.hourly_replica_cost
 
+            analysis_type = job.analysis_type
+            repository_config = job.repository_config
+
             db.commit()
 
-            baseline_reports = []
-            candidate_reports = []
+            if analysis_type == "repository":
 
-            # Repeated performance benchmarks
-            for _ in range(3):
+                config = BenchmarkConfig.model_validate(
+                    repository_config
+                )
 
-                baseline = run_benchmark(
+                orchestrator = RepositoryOrchestrator(config)
+
+                repository_result = orchestrator.execute(
+                    expected_rps=expected_rps,
+                    hourly_replica_cost=hourly_cost,
+                )
+
+                baseline_reports = repository_result[
+                    "benchmark_results"
+                ]["baseline"]
+
+                candidate_reports = repository_result[
+                    "benchmark_results"
+                ]["candidate"]
+
+                baseline_capacity = repository_result[
+                    "capacity_results"
+                ]["baseline"]
+
+                candidate_capacity = repository_result[
+                    "capacity_results"
+                ]["candidate"]
+
+                impact_report = repository_result["impact_report"]
+
+                impact_report["repository"] = repository_result[
+                    "repository"
+                ]
+
+                impact_report["cleanup"] = orchestrator.cleanup_report
+
+            elif analysis_type == "demo":
+
+                baseline_reports = []
+                candidate_reports = []
+
+                # Repeated performance benchmarks
+                for _ in range(3):
+
+                    baseline = run_benchmark(
+                        target="baseline",
+                        users=50,
+                        duration="30s",
+                    )
+
+                    candidate = run_benchmark(
+                        target="candidate",
+                        users=50,
+                        duration="30s",
+                    )
+
+                    baseline_reports.append(baseline)
+                    candidate_reports.append(candidate)
+
+                # Adaptive capacity detection
+                baseline_capacity = detect_capacity(
                     target="baseline",
-                    users=50,
+                    start_users=10,
+                    max_users=400,
+                    resolution=5,
                     duration="30s",
                 )
 
-                candidate = run_benchmark(
+                candidate_capacity = detect_capacity(
                     target="candidate",
-                    users=50,
+                    start_users=10,
+                    max_users=200,
+                    resolution=5,
                     duration="30s",
                 )
 
-                baseline_reports.append(baseline)
-                candidate_reports.append(candidate)
+                # Regression analysis
+                regression_report = generate_regression_report(
+                    baseline_reports,
+                    candidate_reports,
+                    baseline_capacity,
+                    candidate_capacity,
+                )
 
-            # Adaptive capacity detection
-            baseline_capacity = detect_capacity(
-                target="baseline",
-                start_users=10,
-                max_users=400,
-                resolution=5,
-                duration="30s",
-            )
+                # Infrastructure impact analysis
+                impact_report = generate_impact_report(
+                    regression_report,
+                    expected_rps,
+                    hourly_cost,
+                )
 
-            candidate_capacity = detect_capacity(
-                target="candidate",
-                start_users=10,
-                max_users=200,
-                resolution=5,
-                duration="30s",
-            )
-
-            # Regression analysis
-            regression_report = generate_regression_report(
-                baseline_reports,
-                candidate_reports,
-                baseline_capacity,
-                candidate_capacity,
-            )
-
-            # Infrastructure impact analysis
-            impact_report = generate_impact_report(
-                regression_report,
-                expected_rps,
-                hourly_cost,
-            )
+            else:
+                raise ValueError(
+                    f"Unsupported analysis type: {analysis_type}"
+                )
 
             # Save all benchmark results
             all_benchmarks = (

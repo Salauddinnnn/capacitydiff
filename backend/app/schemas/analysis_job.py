@@ -3,7 +3,27 @@ from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict
 
 
+
+from typing import Literal
+from pydantic import model_validator
+from engine.repository.config import BenchmarkConfig
+
 class AnalysisJobCreate(BaseModel):
+
+    analysis_type: Literal["demo", "repository"] = "demo"
+    repository_config: BenchmarkConfig | None = None
+
+    @model_validator(mode="after")
+    def validate_analysis_type(self):
+        if self.analysis_type == "repository" and self.repository_config is None:
+            raise ValueError("Repository configuration is required")
+
+        if self.analysis_type == "demo" and self.repository_config is not None:
+            raise ValueError("Demo analysis cannot include repository configuration")
+
+        return self
+
+
 
     name: str = Field(min_length=1, max_length=255)
 
@@ -19,6 +39,10 @@ class AnalysisJobCreate(BaseModel):
 
 
 class AnalysisJobResponse(BaseModel):
+
+    analysis_type: Literal["demo", "repository"] = "demo"
+    repository_config: BenchmarkConfig | None = None
+
 
     id: int
     name: str

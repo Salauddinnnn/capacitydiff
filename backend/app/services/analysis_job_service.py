@@ -11,6 +11,11 @@ def create_analysis_job(
 ) -> AnalysisJob:
 
     job = AnalysisJob(
+        analysis_type=data.analysis_type,
+        repository_config=(
+            data.repository_config.model_dump(mode='json')
+            if data.repository_config is not None else None
+        ),
         name=data.name,
         expected_rps=data.expected_rps,
         hourly_replica_cost=data.hourly_replica_cost,

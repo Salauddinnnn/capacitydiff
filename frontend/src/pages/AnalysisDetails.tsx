@@ -1,3 +1,4 @@
+import RepositoryReport from "../components/RepositoryReport";
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 
@@ -278,7 +279,8 @@ function AnalysisDetailsContent({ id }: { id: number }) {
             </p>
           </div>
 
-          <PerformanceReport report={report} />
+          <RepositoryReport job={job} report={report} />
+              <PerformanceReport report={report} />
           <InfrastructureReport report={report} />
           <RecommendationsReport report={report} />
         </>
