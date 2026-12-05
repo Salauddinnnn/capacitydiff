@@ -23,3 +23,5 @@ dist/
 
 # Generated benchmark reports
 benchmarks/results/
+# External repository workspaces
+workspaces/
