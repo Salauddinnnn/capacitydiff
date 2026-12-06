@@ -1,3 +1,4 @@
+import TrafficSimulation from "../components/TrafficSimulation";
 import InvestigationReport from "../components/InvestigationReport";
 import OptimizationReport from "../components/OptimizationReport";
 import RepositoryReport from "../components/RepositoryReport";
@@ -284,6 +285,7 @@ function AnalysisDetailsContent({ id }: { id: number }) {
           <RepositoryReport job={job} report={report} />
               <PerformanceReport report={report} />
           <InfrastructureReport report={report} />
+              <TrafficSimulation report={report} />
 <OptimizationReport report={report} />
           <InvestigationReport report={report} />
               <RecommendationsReport report={report} />

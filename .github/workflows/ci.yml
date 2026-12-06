@@ -33,7 +33,7 @@ jobs:
 
       - name: Run automated tests
         run: |
-          python -m pytest tests/repository/ tests/cli/ -q
+          python -m pytest tests/repository/ tests/cli/ tests/optimizer/ tests/investigation/ tests/simulator/ -q
 
       - name: Validate remote configuration
         run: |

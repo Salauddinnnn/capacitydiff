@@ -1,3 +1,4 @@
+from engine.simulator.report import generate_simulation_report
 import json
 from pathlib import Path
 from datetime import datetime, timezone
@@ -47,6 +48,13 @@ def generate_impact_report(
         "regression_analysis": regression_report,
         "infrastructure_impact": cost_report,
         "recommendations": recommendations,
+        "traffic_simulation": generate_simulation_report(
+            regression_report=regression_report,
+            expected_rps=expected_rps,
+            hourly_replica_cost=hourly_replica_cost,
+            utilization=utilization,
+        ),
+
     }
 
 
