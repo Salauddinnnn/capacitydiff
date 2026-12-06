@@ -1,6 +1,32 @@
 export type AnalysisType = "demo" | "repository";
 
+
+export interface OptimizationSettings {
+  cpu_options: number[];
+  memory_options_mb: number[];
+  virtual_users: number;
+  duration_seconds: number;
+  warmup_seconds: number;
+  repetitions: number;
+  p95_threshold_ms: number;
+  failure_rate_threshold: number;
+  minimum_throughput_rps: number;
+}
+
+export interface ResourcePricing {
+  cpu_hourly_rate: number;
+  memory_gib_hourly_rate: number;
+  fixed_hourly_cost: number;
+  monthly_hours: number;
+}
+
+export interface OptimizationRequest {
+  settings: OptimizationSettings;
+  pricing: ResourcePricing;
+}
+
 export interface RepositoryConfig {
+  optimization?: OptimizationRequest | null;
   repository_url: string;
   baseline_branch: string;
   candidate_branch: string;

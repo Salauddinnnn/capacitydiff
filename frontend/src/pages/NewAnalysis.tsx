@@ -1,3 +1,4 @@
+import OptimizationSettings from "../components/OptimizationSettings";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
@@ -203,6 +204,15 @@ export default function NewAnalysis() {
           onSubmit={handleSubmit}
         >
           <fieldset disabled={submitting || createdJobId !== null}>
+        {analysisType === "repository" && (
+          <OptimizationSettings
+            value={repositoryConfig.optimization ?? null}
+            onChange={(value) =>
+              updateConfig("optimization", value)
+            }
+          />
+        )}
+
 
             <div className="form-group">
               <label>Analysis Mode</label>

@@ -225,6 +225,7 @@ class RepositoryOrchestrator:
         expected_rps,
         hourly_replica_cost,
         utilization=0.7,
+        optimization_request=None,
     ):
 
         try:
@@ -245,6 +246,56 @@ class RepositoryOrchestrator:
                 hourly_replica_cost=hourly_replica_cost,
                 utilization=utilization,
             )
+
+
+            from engine.investigation.report import (
+                generate_investigation_report
+            )
+
+            baseline = self.repository["baseline"]
+            candidate = self.repository["candidate"]
+
+            investigation_report = generate_investigation_report(
+                regression_report=regression_report,
+                repository_path=(
+                    self.local_repository_path
+                    or baseline["repository_path"]
+                ),
+                baseline_sha=baseline["commit_sha"],
+                candidate_sha=candidate["commit_sha"],
+                alternate_repository_path=(
+                    None if self.local_repository_path
+                    else candidate["repository_path"]
+                )
+            )
+
+            impact_report["regression_investigation"] = (
+                investigation_report
+            )
+
+            if optimization_request is not None:
+
+                from engine.optimizer.orchestrator import (
+                    ResourceOptimizer
+                )
+
+                optimizer = ResourceOptimizer(
+                    self.config,
+                    optimization_request.settings,
+                    optimization_request.pricing,
+                )
+
+                optimization_report = (
+                    optimizer.execute_with_capacity(
+                        image_tag=self.images["candidate"]["image_tag"],
+                        expected_rps=expected_rps,
+                        utilization=utilization,
+                    )
+                )
+
+                impact_report["resource_optimization"] = (
+                    optimization_report
+                )
 
             return {
                 "status": "completed",

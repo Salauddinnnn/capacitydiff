@@ -59,8 +59,24 @@ def execute_analysis(job_id: int):
 
             if analysis_type == "repository":
 
+                from backend.app.schemas.analysis_job import (
+                    RepositoryAnalysisConfig
+                )
+
+                repository_settings = (
+                    RepositoryAnalysisConfig.model_validate(
+                        repository_config
+                    )
+                )
+
+                optimization_request = (
+                    repository_settings.optimization
+                )
+
                 config = BenchmarkConfig.model_validate(
-                    repository_config
+                    repository_settings.model_dump(
+                        exclude={"optimization"}
+                    )
                 )
 
                 orchestrator = RepositoryOrchestrator(config)
@@ -68,6 +84,7 @@ def execute_analysis(job_id: int):
                 repository_result = orchestrator.execute(
                     expected_rps=expected_rps,
                     hourly_replica_cost=hourly_cost,
+                    optimization_request=optimization_request,
                 )
 
                 baseline_reports = repository_result[

@@ -1,3 +1,5 @@
+import InvestigationReport from "../components/InvestigationReport";
+import OptimizationReport from "../components/OptimizationReport";
 import RepositoryReport from "../components/RepositoryReport";
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
@@ -282,7 +284,9 @@ function AnalysisDetailsContent({ id }: { id: number }) {
           <RepositoryReport job={job} report={report} />
               <PerformanceReport report={report} />
           <InfrastructureReport report={report} />
-          <RecommendationsReport report={report} />
+<OptimizationReport report={report} />
+          <InvestigationReport report={report} />
+              <RecommendationsReport report={report} />
         </>
       )}
     </section>

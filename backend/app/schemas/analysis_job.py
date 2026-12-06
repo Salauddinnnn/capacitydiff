@@ -8,10 +8,26 @@ from typing import Literal
 from pydantic import model_validator
 from engine.repository.config import BenchmarkConfig
 
+from engine.optimizer.request import OptimizationRequest
+
+
+class RepositoryAnalysisConfig(BenchmarkConfig):
+
+    optimization: OptimizationRequest | None = None
+
+    @model_validator(mode="after")
+    def validate_remote_source(self):
+        if self.source != "remote":
+            raise ValueError(
+                "Backend supports remote repositories only"
+            )
+        return self
+
+
 class AnalysisJobCreate(BaseModel):
 
     analysis_type: Literal["demo", "repository"] = "demo"
-    repository_config: BenchmarkConfig | None = None
+    repository_config: RepositoryAnalysisConfig | None = None
 
     @model_validator(mode="after")
     def validate_analysis_type(self):
@@ -41,7 +57,7 @@ class AnalysisJobCreate(BaseModel):
 class AnalysisJobResponse(BaseModel):
 
     analysis_type: Literal["demo", "repository"] = "demo"
-    repository_config: BenchmarkConfig | None = None
+    repository_config: RepositoryAnalysisConfig | None = None
 
 
     id: int
