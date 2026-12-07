@@ -19,7 +19,7 @@ def investigate_regression(regression_report: dict) -> dict:
             "Increased memory consumption per successful request",
             "Investigate allocations, caching and object retention."
         ),
-        "p95_latency": (
+        "p95_latency_ms": (
             "Latency regression",
             "Increased request processing or waiting time",
             "Investigate slow functions, database queries and external calls."
