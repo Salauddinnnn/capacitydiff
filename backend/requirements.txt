@@ -4,3 +4,4 @@ sqlalchemy
 psycopg[binary]
 alembic
 pydantic-settings
+prometheus-client==0.26.0

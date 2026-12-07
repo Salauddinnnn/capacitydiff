@@ -43,3 +43,17 @@ def health():
         "status": "healthy",
         "database": "connected",
     }
+
+# Prometheus monitoring
+from backend.app.core.metrics import (
+    metrics_middleware,
+    prometheus_metrics,
+)
+
+app.middleware("http")(metrics_middleware)
+
+app.add_api_route('/metrics',
+    prometheus_metrics,
+    methods=["GET"],
+    include_in_schema=False,
+)

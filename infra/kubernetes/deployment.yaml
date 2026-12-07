@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: capacitydiff-demo
+  namespace: capacitydiff
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: capacitydiff-demo
+  template:
+    metadata:
+      labels:
+        app: capacitydiff-demo
+    spec:
+      containers:
+        - name: application
+          image: capacitydiff-k8s-demo:0.1
+          imagePullPolicy: Never
+
+          ports:
+            - containerPort: 8000
+
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10

@@ -1,0 +1,40 @@
+services:
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: capacitydiff-prometheus
+    network_mode: host
+    restart: unless-stopped
+
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=3d"
+      - "--web.listen-address=127.0.0.1:9090"
+
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+
+    mem_limit: 256m
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    container_name: capacitydiff-grafana
+    network_mode: host
+    restart: unless-stopped
+
+    environment:
+      GF_SERVER_HTTP_ADDR: "127.0.0.1"
+      GF_SERVER_HTTP_PORT: "3000"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+    mem_limit: 256m
+
+volumes:
+  prometheus_data:
+  grafana_data:
